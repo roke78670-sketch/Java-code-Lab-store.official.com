@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Digital Marketplace</title>
+    <style>
+        /* CSS Reset & Base Styles */
+        :root {
+            --bg-color: #f4f7fa;
+            --card-color: #ffffff;
+            --text-color: #1a1a1a;
+            --text-light: #6c757d;
+            --primary-color: #007bff;
+            --primary-light: #e6f2ff;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --border-color: #e9ecef;
+            --like-color: #dc3545;
+        }
+
+        html.dark-mode {
+            --bg-color: #121212;
+            --card-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --text-light: #a0a0a0;
+            --shadow-color: rgba(0, 0, 0, 0.2);
+            --border-color: #333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            padding-bottom: 80px; /* Space for bottom nav */
+        }
+
+        /* App-like Page Structure */
+        .page {
+            display: none;
+            padding: 16px;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Home Page - No Top Bar */
+        #home-page { padding: 0; }
+        #home-page .page-content { padding: 16px; }
+
+        /* Card Style */
+        .card {
+            background-color: var(--card-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            padding: 16px;
+            margin-bottom: 16px;
+            transition: all 0.3s;
+        }
+        
+        /* Utility */
+        .hidden { display: none !important; }
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: #0056b3; }
+
+        .btn-secondary {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+        }
+        .btn-secondary:hover { background-color: #d0e6ff; }
+
+        h2 { margin-bottom: 16px; font-size: 1.5rem; }
+
+        /* --- Components --- */
+
+        /* Thumbnail Slider */
+        .slider-container {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+        }
+        .slider-wrapper {
+            display: flex;
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .slider-item {
+            flex: 0 0 250px;
+            margin-right: 12px;
+            height: 170px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .slider-item:first-child { margin-left: 16px; }
+        .slider-item:last-child { margin-right: 16px; }
+        .slider-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .slider-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .slider-btn.prev { left: 5px; }
+        .slider-btn.next { right: 5px; }
+
+        /* Category Pills */
+        .category-container {
+            display: flex;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            scrollbar-width: none; /* Firefox */
+        }
+        .category-container::-webkit-scrollbar { display: none; } /* Chrome, Safari */
+        .category-pill {
+            flex-shrink: 0;
+            background-color: var(--card-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-right: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .category-pill.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Producer Card */
+        .producer-card {
+            overflow: hidden;
+        }
+        .producer-card .image-container {
+            width: 100%;
+            height: 250px;
+            position: relative;
+        }
+        .producer-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .producer-card .category-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: rgba(0,0,0,0.5);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+        .producer-card .like-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        .producer-card .like-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: rgba(255, 255, 255, 0.8);
+            stroke: #000;
+            stroke-width: 1.5;
+            transition: fill 0.2s;
+        }
+        .producer-card .like-btn.liked svg {
+            fill: var(--like-color);
+            stroke: var(--like-color);
+        }
+        .producer-card .info {
+            padding: 16px;
+        }
+        .producer-card .info h3 {
+            margin-bottom: 12px;
+            font-size: 1.2rem;
+        }
+        .producer-card .info .actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        /* Producer Details Page */
+        #details-page .details-header {
+            position: relative;
+            height: 300px;
+        }
+        #details-page img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+        #details-page .back-btn {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        #details-page .details-content {
+            padding: 16px;
+            background-color: var(--card-color);
+            border-radius: 12px;
+            margin-top: -30px;
+            position: relative;
+            z-index: 1;
+        }
+        #details-page p { color: var(--text-light); line-height: 1.6; margin-top: 10px; }
+        .product-links-list a {
+            display: block;
+            background-color: var(--bg-color);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            text-decoration: none;
+            color: var(--primary-color);
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .product-links-list a:hover {
+            background-color: var(--primary-light);
+        }
+
+        /* Search Page */
+        #search-page .search-bar {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--card-color);
+            color: var(--text-color);
+            margin-bottom: 16px;
+        }
+
+        /* Profile Page */
+        #profile-page .profile-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        #profile-page .profile-photo {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 16px;
+        }
+        #profile-page .profile-info h3 { margin: 0; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--text-light); }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-color); color: var(--text-color); }
+        .profile-section .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 28px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 65px;
+            background-color: var(--card-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -2px 10px var(--shadow-color);
+            z-index: 1000;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: color 0.2s;
+        }
+        .nav-item.active { color: var(--primary-color); }
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 4px;
+        }
+        .nav-item span { font-size: 0.75rem; font-weight: 500; }
+
+        /* Ad container styling */
+        .ad-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 16px 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- App Pages -->
+    <main>
+        <!-- Home Page (No Top Bar) -->
+        <div id="home-page" class="page active">
+            <div class="slider-container">
+                <div class="slider-wrapper" id="slider-wrapper"></div>
+                <button class="slider-btn prev" id="prevBtn">&lt;</button>
+                <button class="slider-btn next" id="nextBtn">&gt;</button>
+            </div>
+            <div class="page-content">
+                <h2>Categories</h2>
+                <div class="category-container" id="category-container"></div>
+                <h2 style="margin-top: 24px;">Producers</h2>
+                <div id="producer-grid"></div>
+            </div>
+        </div>
+
+        <!-- Search Page -->
+        <div id="search-page" class="page">
+            <h2>Search</h2>
+            <input type="text" id="search-input" class="search-bar" placeholder="Search by producer name...">
+
+            <!-- AD: Above Search Categories -->
+            <div class="ad-container">
+                <script>
+                  atOptions = {
+                    'key' : '6cd985b01daa6dfe8f486218e801fe57',
+                    'format' : 'iframe',
+                    'height' : 50,
+                    'width' : 320,
+                    'params' : {}
+                  };
+                </script>
+                <script src="https://www.highperformanceformat.com/6cd985b01daa6dfe8f486218e801fe57/invoke.js"></script>
+            </div>
+
+            <div class="category-container" id="search-category-container"></div>
+
+            <!-- AD: Below Search Categories -->
+            <div class="ad-container">
+                 <script>
+                  atOptions = {
+                    'key' : '6cd985b01daa6dfe8f486218e801fe57',
+                    'format' : 'iframe',
+                    'height' : 50,
+                    'width' : 320,
+                    'params' : {}
+                  };
+                </script>
+                <script src="https://www.highperformanceformat.com/6cd985b01daa6dfe8f486218e801fe57/invoke.js"></script>
+            </div>
+
+            <div id="search-results" style="margin-top: 20px;"></div>
+            <p id="no-results-message" class="hidden">No producers found.</p>
+        </div>
+        
+        <!-- Profile Page -->
+        <div id="profile-page" class="page">
+            <h2>Profile</h2>
+            <div class="card profile-section">
+                <div class="profile-header">
+                    <img id="profile-photo-display" src="https://i.postimg.cc/dVkxGktm/download-(7).png" alt="Profile Photo" class="profile-photo">
+                    <div class="profile-info">
+                        <h3 id="username-display">Guest User</h3>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="username-input">Username</label>
+                    <input type="text" id="username-input" placeholder="Enter your name">
+                </div>
+                <div class="form-group">
+                    <label for="photo-url-input">Photo URL</label>
+                    <input type="text" id="photo-url-input" placeholder="Enter image URL">
+                </div>
+                <button id="save-profile-btn" class="btn">Save Profile</button>
+            </div>
+
+            <!-- AD: Above Settings -->
+            <div class="ad-container">
+                 <script>
+                  atOptions = {
+                    'key' : '6cd985b01daa6dfe8f486218e801fe57',
+                    'format' : 'iframe',
+                    'height' : 50,
+                    'width' : 320,
+                    'params' : {}
+                  };
+                </script>
+                <script src="https://www.highperformanceformat.com/6cd985b01daa6dfe8f486218e801fe57/invoke.js"></script>
+            </div>
+
+            <div class="card profile-section">
+                <h3>Settings</h3>
+                <div class="setting-item">
+                    <span>Dark Mode</span>
+                    <label class="switch">
+                        <input type="checkbox" id="theme-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- AD: Below Settings -->
+            <div class="ad-container">
+                 <script>
+                  atOptions = {
+                    'key' : '6cd985b01daa6dfe8f486218e801fe57',
+                    'format' : 'iframe',
+                    'height' : 50,
+                    'width' : 320,
+                    'params' : {}
+                  };
+                </script>
+                <script src="https://www.highperformanceformat.com/6cd985b01daa6dfe8f486218e801fe57/invoke.js"></script>
+            </div>
+
+            <div class="card profile-section">
+                <h3>Liked Producers</h3>
+                <div id="liked-producers-list">
+                    <p>You haven't liked any producers yet.</p>
+                </div>
+            </div>
+
+            <div class="card profile-section">
+                <h3>More</h3>
+                 <div class="setting-item"><span>About Us</span></div>
+                 <div class="setting-item"><span>Privacy Policy</span></div>
+                 <div class="setting-item"><span>Support</span></div>
+            </div>
+        </div>
+
+        <!-- Producer Details Page -->
+        <div id="details-page" class="page">
+            <!-- Content will be injected by JS -->
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-page="home-page">
+            <svg fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" data-page="search-page">
+            <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path></svg>
+            <span>Search</span>
+        </div>
+        <div class="nav-item" data-page="profile-page">
+            <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+            <span>Profile</span>
+        </div>
+    </nav>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+    // --- Firebase Configuration ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyDfY23RyRdq9EVEGDBNU1VIQu_XgGkUR_k",
+        authDomain: "java-code-lab-f394b.firebaseapp.com",
+        databaseURL: "https://java-code-lab-f394b-default-rtdb.firebaseio.com",
+        projectId: "java-code-lab-f394b",
+        storageBucket: "java-code-lab-f394b.firebasestorage.app",
+        messagingSenderId: "463217528320",
+        appId: "1:463217528320:web:cba731fb0424f9e28252e5"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // --- App State ---
+    const state = {
+        producers: [],
+        categories: [],
+        likes: {},
+        currentCategory: 'All',
+        userId: localStorage.getItem('userId') || `user_${Date.now()}`
+    };
+    localStorage.setItem('userId', state.userId);
+
+
+    // --- DOM Elements ---
+    const pages = document.querySelectorAll('.page');
+    const navItems = document.querySelectorAll('.nav-item');
+    const sliderWrapper = document.getElementById('slider-wrapper');
+    const producerGrid = document.getElementById('producer-grid');
+
+    // --- Utility Functions ---
+    const showPage = (pageId) => {
+        pages.forEach(page => page.classList.toggle('active', page.id === pageId));
+        navItems.forEach(item => item.classList.toggle('active', item.dataset.page === pageId));
+        window.scrollTo(0, 0);
+    };
+
+    const objectToArray = (obj) => obj ? Object.keys(obj).map(key => ({ id: key, ...obj[key] })) : [];
+
+    // --- Navigation ---
+    document.querySelector('.bottom-nav').addEventListener('click', (e) => {
+        const navItem = e.target.closest('.nav-item');
+        if (navItem) {
+            showPage(navItem.dataset.page);
+        }
+    });
+
+    // --- Producer Card Rendering ---
+    const createProducerCard = (producer) => {
+        const isLiked = state.likes[producer.id];
+        const card = document.createElement('div');
+        card.className = 'producer-card card';
+        card.innerHTML = `
+            <div class="image-container">
+                <img src="${producer.imageUrl}" alt="${producer.name}" loading="lazy">
+                <span class="category-badge">${producer.category}</span>
+                <button class="like-btn ${isLiked ? 'liked' : ''}" data-id="${producer.id}">
+                    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </button>
+            </div>
+            <div class="info">
+                <h3>${producer.name}</h3>
+                <div class="actions">
+                    <button class="btn btn-secondary view-details-btn" data-id="${producer.id}">View Details</button>
+                </div>
+            </div>
+        `;
+        card.querySelector('.like-btn').addEventListener('click', (e) => toggleLike(e.currentTarget, producer.id));
+        card.querySelector('.view-details-btn').addEventListener('click', () => showProducerDetails(producer.id));
+        return card;
+    };
+
+    const renderProducers = (producers, container) => {
+        container.innerHTML = '';
+        const filteredProducers = (state.currentCategory === 'All')
+            ? producers
+            : producers.filter(p => p.category === state.currentCategory);
+        
+        // --- MODIFICATION START: Ad code for Home Page ---
+        // Ad code as a string. Note the escaped closing script tag: <\/script>
+        const adHtml = `
+            <div class="ad-container" style="margin-top: 0; margin-bottom: 16px;">
+                 <script>
+                  atOptions = {
+                    'key' : '6cd985b01daa6dfe8f486218e801fe57',
+                    'format' : 'iframe',
+                    'height' : 50,
+                    'width' : 320,
+                    'params' : {}
+                  };
+                <\/script>
+                <script src="https://www.highperformanceformat.com/6cd985b01daa6dfe8f486218e801fe57/invoke.js"><\/script>
+            </div>`;
+
+        filteredProducers.forEach(p => {
+            // Append the producer card first
+            container.appendChild(createProducerCard(p));
+            // Then append the ad HTML right after the card
+            container.insertAdjacentHTML('beforeend', adHtml);
+        });
+        // --- MODIFICATION END ---
+    };
+
+    // --- Data Fetching and Initial Rendering ---
+    const fetchData = async () => {
+        const producersSnapshot = await db.ref('producers').once('value');
+        state.producers = objectToArray(producersSnapshot.val());
+
+        const categoriesSnapshot = await db.ref('categories').once('value');
+        state.categories = objectToArray(categoriesSnapshot.val());
+
+        const thumbnailsSnapshot = await db.ref('thumbnails').once('value');
+        const thumbnails = objectToArray(thumbnailsSnapshot.val());
+
+        db.ref(`likes/${state.userId}`).on('value', (snapshot) => {
+            state.likes = snapshot.val() || {};
+            renderProducers(state.producers, producerGrid);
+            renderLikedProducers(); // Update profile likes
+        });
+
+        renderSlider(thumbnails);
+        renderCategories();
+        renderSearchCategories();
+    };
+
+    // --- Home Page Logic ---
+    function renderSlider(thumbnails) {
+        sliderWrapper.innerHTML = thumbnails.map(t => `
+            <a href="${t.linkUrl}" target="_blank" class="slider-item">
+                <img src="${t.imageUrl}" alt="Thumbnail">
+            </a>
+        `).join('');
+
+        // Slider functionality
+        const slider = document.querySelector('.slider-container');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        let currentIndex = 0;
+        const itemWidth = 250 + 12; // width + margin
+
+        const updateSlider = () => {
+            sliderWrapper.style.transform = `translateX(-${currentIndex * itemWidth}px)`;
+        };
+        
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < thumbnails.length - 1) {
+                currentIndex++;
+                updateSlider();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateSlider();
+            }
+        });
+        
+        // Swipe functionality
+        let touchStartX = 0;
+        let touchEndX = 0;
+        slider.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX);
+        slider.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            if (touchEndX < touchStartX - 50) nextBtn.click();
+            if (touchEndX > touchStartX + 50) prevBtn.click();
+        });
+    }
+
+    function renderCategories() {
+        const container = document.getElementById('category-container');
+        container.innerHTML = `<button class="category-pill active" data-category="All">All</button>`;
+        state.categories.forEach(c => {
+            container.innerHTML += `<button class="category-pill" data-category="${c.name}">${c.name}</button>`;
+        });
+
+        container.addEventListener('click', (e) => {
+            if (e.target.classList.contains('category-pill')) {
+                container.querySelector('.active').classList.remove('active');
+                e.target.classList.add('active');
+                state.currentCategory = e.target.dataset.category;
+                renderProducers(state.producers, producerGrid);
+            }
+        });
+    }
+
+    // --- Producer Details Page ---
+    const showProducerDetails = async (producerId) => {
+        const producer = state.producers.find(p => p.id === producerId);
+        if (!producer) return;
+        
+        const linksSnapshot = await db.ref(`links/${producerId}`).once('value');
+        const links = objectToArray(linksSnapshot.val());
+
+        const detailsPage = document.getElementById('details-page');
+        detailsPage.innerHTML = `
+            <div class="details-header">
+                <img src="${producer.imageUrl}" alt="${producer.name}">
+                <button class="back-btn" onclick="showPage('home-page')">&lt;</button>
+            </div>
+            <div class="details-content">
+                <h2>${producer.name}</h2>
+                <p>${producer.description}</p>
+                <h3 style="margin-top:24px; margin-bottom: 12px;">Products</h3>
+                <div class="product-links-list">
+                    ${links.length > 0 ? links.map(l => `<a href="${l.url}" target="_blank">${l.name}</a>`).join('') : '<p>No products available yet.</p>'}
+                </div>
+            </div>
+        `;
+        showPage('details-page');
+    };
+
+    // --- Search Page Logic ---
+    const searchInput = document.getElementById('search-input');
+    const searchResultsContainer = document.getElementById('search-results');
+    const noResultsMessage = document.getElementById('no-results-message');
+    let searchCategory = 'All';
+
+    function renderSearchCategories() {
+        const container = document.getElementById('search-category-container');
+        container.innerHTML = `<button class="category-pill active" data-category="All">All</button>`;
+        state.categories.forEach(c => {
+            container.innerHTML += `<button class="category-pill" data-category="${c.name}">${c.name}</button>`;
+        });
+        
+        container.addEventListener('click', (e) => {
+            if (e.target.classList.contains('category-pill')) {
+                container.querySelector('.active').classList.remove('active');
+                e.target.classList.add('active');
+                searchCategory = e.target.dataset.category;
+                performSearch();
+            }
+        });
+    }
+
+    const performSearch = () => {
+        const query = searchInput.value.toLowerCase();
+        const results = state.producers.filter(p => {
+            const nameMatch = p.name.toLowerCase().includes(query);
+            const categoryMatch = (searchCategory === 'All' || p.category === searchCategory);
+            return nameMatch && categoryMatch;
+        });
+
+        searchResultsContainer.innerHTML = '';
+        if (results.length > 0) {
+            results.forEach(p => searchResultsContainer.appendChild(createProducerCard(p)));
+            noResultsMessage.classList.add('hidden');
+        } else {
+            noResultsMessage.classList.remove('hidden');
+        }
+    };
+    searchInput.addEventListener('input', performSearch);
+
+
+    // --- Profile & Like Logic ---
+    const toggleLike = (button, producerId) => {
+        const isLiked = button.classList.toggle('liked');
+        const likeRef = db.ref(`likes/${state.userId}/${producerId}`);
+        if (isLiked) {
+            likeRef.set(true);
+        } else {
+            likeRef.remove();
+        }
+    };
+    
+    const renderLikedProducers = () => {
+        const container = document.getElementById('liked-producers-list');
+        const likedIds = Object.keys(state.likes);
+
+        if (likedIds.length === 0) {
+            container.innerHTML = `<p>You haven't liked any producers yet.</p>`;
+            return;
+        }
+
+        container.innerHTML = '';
+        likedIds.forEach(id => {
+            const producer = state.producers.find(p => p.id === id);
+            if (producer) container.appendChild(createProducerCard(producer));
+        });
+    };
+    
+    const usernameInput = document.getElementById('username-input');
+    const photoUrlInput = document.getElementById('photo-url-input');
+    const usernameDisplay = document.getElementById('username-display');
+    const photoDisplay = document.getElementById('profile-photo-display');
+
+    const loadProfile = () => {
+        db.ref(`users/${state.userId}`).once('value', (snapshot) => {
+            const user = snapshot.val();
+            if(user) {
+                usernameInput.value = user.username || '';
+                photoUrlInput.value = user.photoUrl || '';
+                usernameDisplay.textContent = user.username || 'Guest User';
+                photoDisplay.src = user.photoUrl || 'hhttps://i.postimg.cc/dVkxGktm/download-(7).png';
+            }
+        });
+    };
+
+    document.getElementById('save-profile-btn').addEventListener('click', () => {
+        db.ref(`users/${state.userId}`).set({
+            username: usernameInput.value,
+            photoUrl: photoUrlInput.value
+        }).then(() => {
+            alert('Profile saved!');
+            loadProfile();
+        });
+    });
+
+    // --- Theme Toggle ---
+    const themeToggle = document.getElementById('theme-toggle');
+    const currentTheme = localStorage.getItem('theme');
+    if (currentTheme === 'dark') {
+        document.documentElement.classList.add('dark-mode');
+        themeToggle.checked = true;
+    }
+    themeToggle.addEventListener('change', () => {
+        document.documentElement.classList.toggle('dark-mode');
+        localStorage.setItem('theme', themeToggle.checked ? 'dark' : 'light');
+    });
+
+
+    // --- Initial Load ---
+    document.addEventListener('DOMContentLoaded', () => {
+        fetchData();
+        loadProfile();
+    });
+
+    </script>
+</body>
+</html>
